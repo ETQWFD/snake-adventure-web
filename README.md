@@ -34,7 +34,7 @@
 ```bash
 cd pc
 npm install --ignore-scripts
-npx @electron/packager . 贪吃蛇冒险之旅 --platform=win32 --arch=x64 --out=dist --overwrite --asar
+node build-win.js
 ```
 
 启动电脑版后：

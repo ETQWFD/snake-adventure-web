@@ -5,7 +5,8 @@ const fs = require('fs');
 const os = require('os');
 const { WebSocketServer } = require('ws');
 
-const WEB_ROOT = path.join(__dirname, '..');
+// 开发时（pc/ 目录）网页资源在上一级；打包后（合并目录）网页资源与 main.js 同级
+const WEB_ROOT = fs.existsSync(path.join(__dirname, 'index.html')) ? __dirname : path.join(__dirname, '..');
 
 function lanIP() {
   const ifs = os.networkInterfaces();
