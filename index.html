@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>贪吃蛇冒险之旅 · 网页版</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ctext y=%2752%27 font-size=%2752%27%3E%F0%9F%90%8D%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- 主菜单 -->
+<div id="menu" class="screen">
+  <header class="topbar">
+    <div class="brand">🐍 贪吃蛇冒险之旅 <span class="ver">网页版</span></div>
+    <div class="wallet">
+      <span class="coin">金币 <b id="ui-coins">0</b></span>
+      <span class="gem">钻石 <b id="ui-gems">0</b></span>
+    </div>
+  </header>
+
+  <div class="profile">
+    <div class="avatar">🐍</div>
+    <div class="pinfo">
+      <div class="nick"><span id="ui-nick">玩家</span><button class="mini" id="btn-rename">改名</button></div>
+      <div class="sub">最高分 <b id="ui-best">0</b> · 皮肤 <b id="ui-skin">经典绿</b></div>
+    </div>
+  </div>
+
+  <div class="modes">
+    <button class="mode" data-mode="classic"><b>经典模式</b><span>自由成长，挑战最高分</span></button>
+    <button class="mode" data-mode="timed"><b>限时模式</b><span>90 秒内抢最多分数</span></button>
+    <button class="mode" data-mode="battle"><b>吃鸡模式</b><span>毒圈收缩，活到最后</span></button>
+    <button class="mode" data-mode="duo"><b>双人同屏</b><span>P1 方向键+回车 / P2 WASD+空格</span></button>
+    <button class="mode wide" data-mode="lan"><b>局域网联机</b><span>电脑版建房，同一 WiFi 的手机/电脑加入</span></button>
+  </div>
+
+  <div class="actions">
+    <button id="btn-shop">皮肤商店</button>
+    <button id="btn-help">玩法说明</button>
+  </div>
+</div>
+
+<!-- 游戏内 HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    <div>分数 <b id="hud-score">0</b></div>
+    <div>长度 <b id="hud-len">0</b></div>
+    <div id="hud-time-wrap" class="hidden">时间 <b id="hud-time">0</b>s</div>
+    <div id="hud-alive-wrap" class="hidden">存活 <b id="hud-alive">0</b></div>
+    <div>击杀 <b id="hud-kills">0</b></div>
+  </div>
+  <div class="hud-right">
+    <button id="btn-pause">暂停</button>
+  </div>
+  <button id="btn-boost">加速</button>
+</div>
+
+<!-- 悬浮窗面板 -->
+<div id="modpanel">
+  <div id="modpanel-head">
+    <span id="modpanel-title">悬浮窗 [-]</span>
+  </div>
+  <div id="modpanel-body">
+    <button class="modrow" data-mod="diamond"><span>无限钻石</span><b>关</b></button>
+    <button class="modrow" data-mod="gold"><span>无限金币</span><b>关</b></button>
+    <button class="modrow" data-mod="invincible"><span>无敌模式</span><b>关</b></button>
+    <div class="modrow sliderrow">
+      <div class="slabel">速度倍率 <b id="mod-speed-val">1.0x</b></div>
+      <input id="mod-speed" type="range" min="1" max="5" step="0.1" value="1">
+    </div>
+  </div>
+</div>
+
+<!-- 皮肤商店 -->
+<div id="shop" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>皮肤商店</span>
+      <button class="close" id="shop-close">×</button>
+    </div>
+    <div class="shop-wallet">金币 <b id="shop-coins">0</b> · 钻石 <b id="shop-gems">0</b></div>
+    <div id="shop-grid"></div>
+  </div>
+</div>
+
+<!-- 改名 -->
+<div id="renameModal" class="modal hidden">
+  <div class="modal-card small">
+    <div class="modal-head"><span>修改昵称</span><button class="close" id="rename-cancel">×</button></div>
+    <div class="modal-body">
+      <input id="rename-input" maxlength="16" placeholder="输入 2~16 个字符">
+      <button id="rename-ok" class="primary">确定修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- 联机 -->
+<div id="lanPanel" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><span>局域网联机</span><button class="close" id="lan-close">×</button></div>
+    <div id="lan-body" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- 玩法说明 -->
+<div id="helpModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><span>玩法说明</span><button class="close" id="help-close">×</button></div>
+    <div class="modal-body help">
+      <p><b>操作：</b>鼠标/手指瞄准方向，长按屏幕或“加速”键加速（加速会变短）；键盘方向键 / WASD 也可以控制方向。</p>
+      <p><b>目标：</b>吃光点变长，让对手撞到你的身体即可击杀并获得大量食物。</p>
+      <p><b>模式：</b>经典（无限重生）、限时（90 秒抢分）、吃鸡（毒圈收缩活到最后）、双人同屏、局域网联机。</p>
+      <p><b>局域网联机：</b>在电脑版（EXE）里点击“局域网联机 → 创建房间”，同一 WiFi 下的手机/电脑用浏览器打开窗口里显示的地址，即可加入房间一起玩。</p>
+      <p><b>悬浮窗：</b>右上角面板可拖动、点击标题可收起/展开，提供无限钻石 / 无限金币 / 无敌 / 速度倍率滑块。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 结算 -->
+<div id="overModal" class="modal hidden">
+  <div class="modal-card small">
+    <div class="modal-head"><span id="over-title">游戏结束</span></div>
+    <div class="modal-body center">
+      <div id="over-desc">分数 0</div>
+      <div class="row">
+        <button id="over-again" class="primary">再来一局</button>
+        <button id="over-menu">返回主菜单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 暂停 -->
+<div id="pauseModal" class="modal hidden">
+  <div class="modal-card small">
+    <div class="modal-head"><span>已暂停</span></div>
+    <div class="modal-body center">
+      <div class="row">
+        <button id="pause-resume" class="primary">继续游戏</button>
+        <button id="pause-quit">退出到主菜单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
